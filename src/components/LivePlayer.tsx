@@ -100,24 +100,24 @@ export default function LivePlayer({
 
   return (
     <div
-      className="bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden shadow-2xl"
+      className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg overflow-hidden shadow-md dark:shadow-2xl transition-colors"
       id="video-stream-player"
     >
       {/* Top Stream Status Header */}
-      <div className="bg-neutral-950 px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800">
+      <div className="bg-slate-50 dark:bg-neutral-950 px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-neutral-800">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="relative flex h-3 w-3 shrink-0">
+          <div className="relative flex h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600"></span>
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-red-600"></span>
           </div>
-          <span className="font-display font-bold tracking-wider text-[11px] sm:text-xs text-white uppercase leading-tight truncate">
+          <span className="font-display font-bold tracking-wider text-[11px] sm:text-xs text-slate-900 dark:text-white uppercase leading-tight truncate">
             LIVE VIDEO — {activeTitle}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {previewStarted && !isUnlocked && !previewEnded && (
-            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-300 bg-amber-950/60 border border-amber-700/50 px-2 sm:px-2.5 py-0.5 rounded font-mono whitespace-nowrap">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-700/50 px-2 sm:px-2.5 py-0.5 rounded font-mono whitespace-nowrap">
               <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
               <span>FREE PREVIEW: {secondsLeft}s</span>
             </div>
@@ -126,8 +126,8 @@ export default function LivePlayer({
           <div
             className={`flex items-center gap-1.5 text-[10px] sm:text-[11px] px-2 py-0.5 rounded font-mono border whitespace-nowrap ${
               isUnlocked || (previewStarted && !previewEnded)
-                ? "text-emerald-400 bg-emerald-950/60 border-emerald-800/40"
-                : "text-red-400 bg-red-950/60 border-red-800/40"
+                ? "text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-950/60 dark:border-emerald-800/40"
+                : "text-red-700 bg-red-50 border-red-200 dark:text-red-400 dark:bg-red-950/60 dark:border-red-800/40"
             }`}
           >
             {isUnlocked || (previewStarted && !previewEnded) ? (
@@ -145,7 +145,7 @@ export default function LivePlayer({
         </div>
       </div>
 
-      {/* Main Video Screen Area */}
+      {/* Main Video Screen Area (cinema dark stage for clean broadcast contrast) */}
       {shouldRenderIframe ? (
         <div className="relative aspect-video w-full bg-black overflow-hidden">
           <iframe
@@ -159,7 +159,7 @@ export default function LivePlayer({
           ></iframe>
         </div>
       ) : (
-        <div className="relative w-full min-h-[260px] sm:aspect-video bg-gradient-to-br from-neutral-950 via-neutral-900 to-black flex flex-col items-center justify-center px-4 py-7 sm:p-6 text-center gap-3 sm:gap-4">
+        <div className="relative w-full min-h-[220px] sm:aspect-video bg-gradient-to-br from-neutral-950 via-neutral-900 to-black flex flex-col items-center justify-center px-4 py-6 sm:p-6 text-center gap-3 sm:gap-4">
           {!previewStarted ? (
             <>
               <div className="p-3 sm:p-4 rounded-full bg-red-600/15 border border-red-600/40 text-red-500">
@@ -169,7 +169,7 @@ export default function LivePlayer({
                 <h2 className="font-display font-bold text-base sm:text-xl md:text-2xl text-white uppercase tracking-tight leading-snug">
                   {activeTitle} — HD Ready
                 </h2>
-                <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">
+                <p className="text-neutral-300 text-xs sm:text-sm leading-relaxed">
                   Watch live coverage of {activeTitle} in high definition. Start your{" "}
                   {PREVIEW_SECONDS}-second free preview now, then complete quick verification to
                   keep watching live.
@@ -180,7 +180,7 @@ export default function LivePlayer({
                   setPreviewStarted(true);
                   setSecondsLeft(PREVIEW_SECONDS);
                 }}
-                className="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-display font-bold uppercase text-xs tracking-wider px-5 py-2.5 sm:px-6 sm:py-3 rounded shadow-lg transition-all cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-display font-bold uppercase text-xs tracking-wider px-5 py-2.5 sm:px-6 sm:py-3 rounded shadow-lg transition-all cursor-pointer min-h-[42px]"
               >
                 <Play className="h-4 w-4 fill-current shrink-0" />
                 <span>Watch Live Stream</span>
@@ -195,14 +195,14 @@ export default function LivePlayer({
                 <h2 className="font-display font-bold text-base sm:text-xl md:text-2xl text-white uppercase tracking-tight leading-snug">
                   Unlock {activeTitle} Stream
                 </h2>
-                <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">
+                <p className="text-neutral-300 text-xs sm:text-sm leading-relaxed">
                   Your free preview has ended. Complete a quick human verification step to
                   continue watching {activeTitle} uninterrupted in HD.
                 </p>
               </div>
               <button
                 onClick={handleUnlockClick}
-                className="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-display font-bold uppercase text-xs tracking-wider px-5 py-2.5 sm:px-6 sm:py-3 rounded shadow-lg transition-all cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-display font-bold uppercase text-xs tracking-wider px-5 py-2.5 sm:px-6 sm:py-3 rounded shadow-lg transition-all cursor-pointer min-h-[42px]"
               >
                 <Unlock className="h-4 w-4 shrink-0" />
                 <span>Unlock Live Stream Now</span>

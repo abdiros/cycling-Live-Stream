@@ -38,6 +38,19 @@
     />
     <meta name="twitter:url" content="https://www.cyclinglivestream.com/" />
 
+    <!-- Synchronous theme initializer (defaults to Light / White primary mode) -->
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("cls_theme") === "dark") {
+            document.documentElement.classList.add("dark");
+          } else {
+            document.documentElement.classList.remove("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+
     <!-- Synchronous per-route canonical & metadata resolver for SPA indexing -->
     <script>
       (function () {
