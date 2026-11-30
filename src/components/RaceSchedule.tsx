@@ -1,0 +1,369 @@
+import React, { useState, useEffect, useCallback } from "react";
+import { Bell, Calendar, Clock, Tv, Play, Check, RefreshCw } from "lucide-react";
+import { resolveStreamSourceForRace } from "../data/streamSources";
+
+export interface SelectedRaceStream {
+  raceTitle: string;
+  streamUrl: string;
+}
+
+interface RaceScheduleProps {
+  onWatchLive?: (selected: SelectedRaceStream) => void;
+  onNavigateAlerts?: () => void;
+}
+
+interface UciApiItem {
+  name?: string;
+  disciplineCode?: string;
+  disciplineName?: string;
+  classCode?: string;
+  venue?: string;
+  countryCode?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
+interface ScheduleRow {
+  race: string;
+  coverage: string;
+  time: string;
+  channel: string;
+  status: "LIVE" | "FREE" | "UPCOMING";
+  streamUrl: string;
+}
+
+const UCI_API_URL = "https://uci-competition.tech.uci.ch/api/competitions";
+
+const DISCIPLINES = [
+  { code: "ALL", label: "All Races" },
+  { code: "ROA", label: "Road" },
+  { code: "CRO", label: "Cyclo-cross" },
+  { code: "CTR", label: "Track" },
+  { code: "GRA", label: "Gravel" },
+  { code: "MTB", label: "MTB" },
+  { code: "BMX", label: "BMX" }
+] as const;
+
+const MAJOR_CLASSES = new Set([
+  "1.UWT",
+  "2.UWT",
+  "1.WWT",
+  "2.WWT",
+  "1.PRO",
+  "2.PRO",
+  "1.1",
+  "2.1",
+  "CDM",
+  "CM",
+  "C1",
+  "1",
+  "CC"
+]);
+
+const FREE_UCI_CLASSES = new Set(["CDM", "CM", "CPTG", "NCUP", "1.NCUP", "2.NCUP"]);
+
+const FALLBACK_ROWS: ScheduleRow[] = [
+  {
+    race: "UCI WorldTour Live",
+    coverage: "Daily Stage Coverage & Final Kilometers",
+    time: "13:30 GMT",
+    channel: "Eurosport 2 HD",
+    status: "LIVE",
+    streamUrl: resolveStreamSourceForRace("UCI WorldTour Live", "ROA")
+  },
+  {
+    race: "Monument Classics & One-Day Races",
+    coverage: "Full Broadcast & Highlight Replay Guide",
+    time: "12:15 GMT",
+    channel: "Eurosport / Discovery+",
+    status: "UPCOMING",
+    streamUrl: resolveStreamSourceForRace("Monument Classics", "ROA")
+  },
+  {
+    race: "UCI Track, Gravel & Cyclo-cross",
+    coverage: "Official Free Live Stream",
+    time: "16:00 GMT",
+    channel: "UCI YouTube",
+    status: "FREE",
+    streamUrl: resolveStreamSourceForRace("UCI Track, Gravel & Cyclo-cross", "CTR")
+  }
+];
+
+function formatDateLabel(isoDate: string): string {
+  if (!isoDate) return "-";
+  const parsed = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    timeZone: "UTC"
+  });
+}
+
+export default function RaceSchedule({ onWatchLive, onNavigateAlerts }: RaceScheduleProps) {
+  const [alertSaved, setAlertSaved] = useState(false);
+  const [rows, setRows] = useState<ScheduleRow[]>(FALLBACK_ROWS);
+  const [loading, setLoading] = useState(true);
+  const [discipline, setDiscipline] = useState<string>("ALL");
+  const [majorOnly, setMajorOnly] = useState<boolean>(false);
+
+  const fetchUciSchedule = useCallback(async () => {
+    setLoading(true);
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const url = new URL(UCI_API_URL);
+      url.searchParams.set("dateFrom", today);
+      url.searchParams.set("sortBy", "startDate");
+      url.searchParams.set("sortOrder", "asc");
+      url.searchParams.set("limit", "80");
+      if (discipline !== "ALL") {
+        url.searchParams.set("disciplineCode", discipline);
+      }
+
+      const res = await fetch(url.toString(), {
+        headers: { Accept: "application/json" }
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const data: { items?: UciApiItem[] } = await res.json();
+      const items = Array.isArray(data?.items) ? data.items : [];
+      const defaultSelected = new Set(["ROA", "CRO", "CTR", "GRA", "MTB", "BMX"]);
+
+      const liveRows: ScheduleRow[] = [];
+      const upcomingRows: ScheduleRow[] = [];
+      const seen = new Set<string>();
+
+      for (const item of items) {
+        const rawName = (item.name || "").replace(/\|/g, "-").replace(/\s+/g, " ").trim();
+        if (!rawName) continue;
+
+        const discCode = (item.disciplineCode || "").toUpperCase();
+        const classCode = (item.classCode || "").toUpperCase();
+
+        if (discipline === "ALL" && !defaultSelected.has(discCode)) {
+          continue;
+        }
+        if (discipline !== "ALL" && discCode !== discipline) {
+          continue;
+        }
+        if (majorOnly && !MAJOR_CLASSES.has(classCode)) {
+          continue;
+        }
+
+        const dedupKey = rawName.toLowerCase().replace(/[^a-z0-9]+/g, "");
+        if (!dedupKey || seen.has(dedupKey)) continue;
+        seen.add(dedupKey);
+
+        const start = item.startDate || "";
+        const end = item.endDate || start;
+        const isLive = start !== "" && start <= today && today <= end;
+        const isFree = FREE_UCI_CLASSES.has(classCode);
+
+        const discName = (item.disciplineName || discCode).trim();
+        const location = [item.venue, item.countryCode].filter(Boolean).join(", ");
+        const coverage = location ? `${discName} · ${location}` : `${discName} (${classCode || "UCI"})`;
+
+        let channel = "Eurosport / Discovery+";
+        if (isFree) {
+          channel = "UCI YouTube / Eurosport";
+        } else if (discCode === "CRO" && (classCode === "C1" || classCode === "C2")) {
+          channel = "Sporza / Eurosport";
+        }
+
+        const row: ScheduleRow = {
+          race: rawName,
+          coverage,
+          time: isLive ? "LIVE TODAY" : formatDateLabel(start),
+          channel,
+          status: isLive ? "LIVE" : isFree ? "FREE" : "UPCOMING",
+          streamUrl: resolveStreamSourceForRace(rawName, discCode)
+        };
+
+        if (isLive) {
+          liveRows.push(row);
+        } else {
+          upcomingRows.push(row);
+        }
+      }
+
+      const merged = [...liveRows, ...upcomingRows].slice(0, 6);
+      setRows(merged.length > 0 ? merged : FALLBACK_ROWS);
+    } catch {
+      setRows(FALLBACK_ROWS);
+    } finally {
+      setLoading(false);
+    }
+  }, [discipline, majorOnly]);
+
+  useEffect(() => {
+    fetchUciSchedule();
+  }, [fetchUciSchedule]);
+
+  return (
+    <section
+      className="bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden shadow-xl"
+      id="race-schedule"
+    >
+      {/* Card Header */}
+      <div className="bg-neutral-950 px-4 sm:px-5 py-3.5 border-b border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-md bg-red-600/10 border border-red-600/30 text-red-500 shrink-0">
+            <Calendar className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="font-display font-bold text-sm sm:text-base text-white uppercase tracking-wide leading-tight">
+              Today&apos;s Cycling Broadcast Schedule
+            </h3>
+            <p className="text-neutral-400 text-xs mt-0.5">
+              Live &amp; upcoming UCI WorldTour, Cyclo-cross, Track &amp; Gravel fixtures synced from the Official UCI Calendar.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setAlertSaved((prev) => !prev)}
+          className="self-start sm:self-auto inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-display font-bold uppercase text-xs tracking-wider px-4 py-2 rounded shadow transition-all cursor-pointer shrink-0"
+        >
+          {alertSaved ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Bell className="h-3.5 w-3.5 shrink-0" />}
+          <span>{alertSaved ? "Alerts Info Open" : "Get Live Race Alerts"}</span>
+        </button>
+      </div>
+
+      {/* Discipline Filter Bar */}
+      <div className="bg-neutral-950/70 px-4 sm:px-5 py-2.5 border-b border-neutral-800/80 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter races by UCI discipline">
+          {DISCIPLINES.map((item) => {
+            const active = discipline === item.code;
+            return (
+              <button
+                key={item.code}
+                type="button"
+                onClick={() => setDiscipline(item.code)}
+                className={`px-2.5 py-1 rounded text-[11px] font-mono font-semibold border transition-colors cursor-pointer ${
+                  active
+                    ? "bg-red-600/20 border-red-600 text-white"
+                    : "bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMajorOnly((prev) => !prev)}
+            className={`px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
+              majorOnly
+                ? "bg-amber-950/70 border-amber-700 text-amber-300"
+                : "bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-white"
+            }`}
+          >
+            {majorOnly ? "Major Races: ON" : "Major Races"}
+          </button>
+
+          <button
+            type="button"
+            onClick={fetchUciSchedule}
+            disabled={loading}
+            aria-label="Refresh UCI schedule"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono bg-neutral-900 border border-neutral-800 text-neutral-300 hover:border-red-600 hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
+            <span>Sync UCI</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Optional Race Alerts Helper */}
+      {alertSaved && (
+        <div className="bg-neutral-950/80 border-b border-neutral-800 px-4 sm:px-5 py-3 text-xs text-neutral-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span>
+            Bookmark <strong className="text-white">cyclinglivestream.com</strong> before stage start, or contact our team to request direct live stream updates.
+          </span>
+          {onNavigateAlerts && (
+            <button
+              type="button"
+              onClick={onNavigateAlerts}
+              className="self-start sm:self-auto shrink-0 bg-neutral-800 hover:bg-neutral-700 text-white font-mono text-[11px] px-3 py-1.5 rounded cursor-pointer"
+            >
+              Contact for Alerts
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Column Labels (Desktop) */}
+      <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-2.5 bg-neutral-950/60 border-b border-neutral-800/80 text-[10px] font-mono uppercase tracking-wider text-neutral-500">
+        <div className="col-span-5">Competition &amp; Coverage</div>
+        <div className="col-span-2">Date / Time</div>
+        <div className="col-span-3">Broadcaster</div>
+        <div className="col-span-2 text-right">Stream</div>
+      </div>
+
+      {/* Broadcast Rows */}
+      <div className="divide-y divide-neutral-800/80">
+        {rows.map((row) => (
+          <div
+            key={`${row.race}-${row.time}`}
+            className="px-4 sm:px-5 py-3.5 hover:bg-neutral-950/50 transition-colors flex flex-col md:grid md:grid-cols-12 md:items-center gap-2.5 md:gap-4"
+          >
+            <div className="md:col-span-5 flex flex-col gap-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span
+                  className={`inline-flex items-center gap-1.5 text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
+                    row.status === "LIVE"
+                      ? "bg-red-950/80 border-red-700/60 text-red-300"
+                      : row.status === "FREE"
+                      ? "bg-emerald-950/60 border-emerald-800/50 text-emerald-400"
+                      : "bg-amber-950/60 border-amber-800/50 text-amber-300"
+                  }`}
+                >
+                  {row.status === "LIVE" && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
+                  )}
+                  {row.status}
+                </span>
+                <span className="font-semibold text-sm text-white leading-snug">
+                  {row.race}
+                </span>
+              </div>
+              <span className="text-xs text-neutral-400">{row.coverage}</span>
+            </div>
+
+            <div className="md:col-span-2 flex items-center gap-1.5 text-xs font-mono text-neutral-300">
+              <Clock className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
+              <span>{row.time}</span>
+            </div>
+
+            <div className="md:col-span-3 flex items-center gap-1.5 text-xs text-neutral-300">
+              <Tv className="h-3.5 w-3.5 text-red-500 shrink-0" />
+              <span>{row.channel}</span>
+            </div>
+
+            <div className="md:col-span-2 md:text-right pt-1 md:pt-0">
+              <button
+                type="button"
+                onClick={() =>
+                  onWatchLive?.({
+                    raceTitle: row.race,
+                    streamUrl: row.streamUrl
+                  })
+                }
+                className="inline-flex items-center gap-1.5 bg-neutral-950 hover:bg-red-600 border border-neutral-800 hover:border-red-600 text-neutral-200 hover:text-white font-mono font-bold text-[11px] uppercase px-3 py-1.5 rounded transition-all cursor-pointer"
+              >
+                <Play className="h-3 w-3 fill-current" />
+                <span>Open Player</span>
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -16,61 +16,123 @@ import { motion, AnimatePresence } from "motion/react";
 
 // Datasets
 import { SEO_PAGES, SEOPage } from "./data/seoKeywords";
+import { ARTICLES, ARTICLE_CATEGORIES, ArticleCategorySlug, ArticleGuide } from "./data/articles";
+import { DEFAULT_STREAM_EMBED_URL } from "./data/streamSources";
 
 // Components
-import LivePlayer from "./components/LivePlayer";
+import LivePlayer, { SELECTED_STREAM_STORAGE_KEY } from "./components/LivePlayer";
 import PSEODirectory from "./components/pSEODirectory";
 import AboutPage from "./components/AboutPage";
 import ContactPage from "./components/ContactPage";
 import MentionsLegales from "./components/MentionsLegales";
 import PrivacyPage from "./components/PrivacyPage";
+import DmcaPage from "./components/DmcaPage";
 import CyclingTodayLive, { TIZ_CYCLING_FAQS } from "./components/CyclingTodayLive";
+import RaceSchedule, { SelectedRaceStream } from "./components/RaceSchedule";
+import ArticlesGrid from "./components/ArticlesGrid";
+import SingleArticle from "./components/SingleArticle";
 
-type PageType = "home" | "about" | "contact" | "legal-notice" | "privacy" | "tiz-cycling-live" | "seo-page";
+type PageType =
+  | "home"
+  | "about"
+  | "contact"
+  | "legal-notice"
+  | "privacy"
+  | "dmca"
+  | "tiz-cycling-live"
+  | "article"
+  | "seo-page";
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState<PageType>("home");
   const [selectedSEOPage, setSelectedSEOPage] = useState<SEOPage | null>(null);
+  const [selectedArticle, setSelectedArticle] = useState<ArticleGuide | null>(null);
+  const [activeCategory, setActiveCategory] = useState<ArticleCategorySlug | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [openFAQIndex, setOpenFAQIndex] = useState<number | null>(0);
+  const [showHomePlayer, setShowHomePlayer] = useState(false);
+  const [selectedStream, setSelectedStream] = useState<SelectedRaceStream>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem(SELECTED_STREAM_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<SelectedRaceStream>;
+          if (parsed && parsed.streamUrl) {
+            return {
+              raceTitle: parsed.raceTitle || "CYCLING LIVE STREAM",
+              streamUrl: parsed.streamUrl
+            };
+          }
+        }
+      } catch {
+        // Ignore parse errors
+      }
+    }
+    return {
+      raceTitle: "CYCLING LIVE STREAM",
+      streamUrl: DEFAULT_STREAM_EMBED_URL
+    };
+  });
+  const [showEmbeddedSeoPlayer, setShowEmbeddedSeoPlayer] = useState(false);
 
   // Parse URL search params on load and on popstate
   useEffect(() => {
     const handleUrlChange = () => {
       const params = new URLSearchParams(window.location.search);
       const pageParam = params.get("page");
+      const unlockedParam = params.get("unlocked");
 
       if (pageParam === "about" || pageParam === "a-propos") {
         setCurrentPage("about");
         setSelectedSEOPage(null);
+        setSelectedArticle(null);
       } else if (pageParam === "contact") {
         setCurrentPage("contact");
         setSelectedSEOPage(null);
+        setSelectedArticle(null);
       } else if (pageParam === "legal-notice" || pageParam === "mentions-legales") {
         setCurrentPage("legal-notice");
         setSelectedSEOPage(null);
+        setSelectedArticle(null);
       } else if (pageParam === "privacy" || pageParam === "confidentialite") {
         setCurrentPage("privacy");
         setSelectedSEOPage(null);
-      } else if (pageParam === "tiz-cycling-live" || pageParam === "cycling-today-live") {
+        setSelectedArticle(null);
+      } else if (pageParam === "dmca") {
+        setCurrentPage("dmca");
+        setSelectedSEOPage(null);
+        setSelectedArticle(null);
+      } else if (pageParam === "cycling-today-live") {
         setCurrentPage("tiz-cycling-live");
         setSelectedSEOPage(null);
+        setSelectedArticle(null);
       } else if (pageParam) {
         const legacySlugMap: Record<string, string> = {
           "cyclisme-en-direct-streaming-gratuit": "watch-cycling-live-stream-free"
         };
         const resolvedSlug = legacySlugMap[pageParam] || pageParam;
+        const matchingArticle = ARTICLES.find((a) => a.slug === resolvedSlug);
         const matchingSeo = SEO_PAGES.find((p) => p.slug === resolvedSlug);
-        if (matchingSeo) {
+        if (matchingArticle) {
+          setSelectedArticle(matchingArticle);
+          setSelectedSEOPage(null);
+          setCurrentPage("article");
+        } else if (matchingSeo) {
           setSelectedSEOPage(matchingSeo);
+          setSelectedArticle(null);
           setCurrentPage("seo-page");
         } else {
           setCurrentPage("home");
           setSelectedSEOPage(null);
+          setSelectedArticle(null);
         }
       } else {
         setCurrentPage("home");
         setSelectedSEOPage(null);
+        setSelectedArticle(null);
+        if (unlockedParam === "1") {
+          setShowHomePlayer(true);
+        }
       }
     };
 
@@ -102,11 +164,20 @@ export default function App() {
       title = "Privacy Policy - Cycling Live Stream | cyclinglivestream.com";
       description = "Privacy policy and GDPR personal data protection disclosures for Cycling Live Stream (cyclinglivestream.com).";
       canonicalUrl = "https://www.cyclinglivestream.com/?page=privacy";
+    } else if (currentPage === "dmca") {
+      title = "DMCA & Copyright Policy - Cycling Live Stream | cyclinglivestream.com";
+      description = "Submit copyright or DMCA takedown requests and external stream review notices for Cycling Live Stream.";
+      canonicalUrl = "https://www.cyclinglivestream.com/?page=dmca";
     } else if (currentPage === "tiz-cycling-live") {
       title = "Tiz Cycling Live Stream 2026 – TV, YouTube, Tour de France & World Championship";
       description = "Watch Tiz Cycling live stream 2026 in HD. Find Tiz Cycling live today, Tiz Cycling TV, YouTube streams, Tour de France, World Championship & Tiz Cycling down backups.";
       keywords = "tiz cycling live, tiz cycling live stream, tiz cycling tv, tiz cycling youtube, tiz cycling live stream youtube, tiz cycling live stream 2026, tiz cycling live today, tiz cycling down, tiz cycling tour de france, tiz cycling world championship";
       canonicalUrl = "https://www.cyclinglivestream.com/?page=tiz-cycling-live";
+    } else if (currentPage === "article" && selectedArticle) {
+      title = selectedArticle.seoTitle;
+      description = selectedArticle.metaDescription;
+      keywords = selectedArticle.focusKeywords;
+      canonicalUrl = `https://www.cyclinglivestream.com/?page=${selectedArticle.slug}`;
     } else if (currentPage === "seo-page" && selectedSEOPage) {
       title = selectedSEOPage.title;
       description = selectedSEOPage.metaDescription;
@@ -155,6 +226,8 @@ export default function App() {
     const activeFaqs =
       currentPage === "tiz-cycling-live"
         ? TIZ_CYCLING_FAQS
+        : currentPage === "article" && selectedArticle
+        ? selectedArticle.faqs.map((f) => ({ question: f.q, answer: f.a }))
         : currentPage === "seo-page" && selectedSEOPage
         ? selectedSEOPage.faqs
         : [];
@@ -178,7 +251,43 @@ export default function App() {
       script.textContent = JSON.stringify(faqSchema);
       document.head.appendChild(script);
     }
-  }, [currentPage, selectedSEOPage]);
+  }, [currentPage, selectedSEOPage, selectedArticle]);
+
+  const openArticle = (article: ArticleGuide) => {
+    window.history.pushState({}, "", `/?page=${article.slug}`);
+    setSelectedArticle(article);
+    setSelectedSEOPage(null);
+    setCurrentPage("article");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const openCategoryArchive = (cat: ArticleCategorySlug | "all") => {
+    window.history.pushState({}, "", "/");
+    setCurrentPage("home");
+    setSelectedSEOPage(null);
+    setSelectedArticle(null);
+    setActiveCategory(cat);
+    window.setTimeout(() => {
+      const gridEl = document.getElementById("articles-grid");
+      if (gridEl) {
+        gridEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 80);
+  };
+
+  const openHomeWithPlayer = () => {
+    window.history.pushState({}, "", "/");
+    setCurrentPage("home");
+    setSelectedSEOPage(null);
+    setSelectedArticle(null);
+    setShowHomePlayer(true);
+    window.setTimeout(() => {
+      const playerEl = document.getElementById("video-stream-player");
+      if (playerEl) {
+        playerEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 80);
+  };
 
   // Client-side Navigation helper
   const navigateTo = (pageParam: string | null, seoPage: SEOPage | null = null) => {
@@ -188,32 +297,53 @@ export default function App() {
     if (!pageParam) {
       setCurrentPage("home");
       setSelectedSEOPage(null);
+      setSelectedArticle(null);
+      setActiveCategory("all");
+      setShowHomePlayer(false);
     } else if (pageParam === "about") {
       setCurrentPage("about");
       setSelectedSEOPage(null);
+      setSelectedArticle(null);
     } else if (pageParam === "contact") {
       setCurrentPage("contact");
       setSelectedSEOPage(null);
+      setSelectedArticle(null);
     } else if (pageParam === "legal-notice") {
       setCurrentPage("legal-notice");
       setSelectedSEOPage(null);
+      setSelectedArticle(null);
     } else if (pageParam === "privacy") {
       setCurrentPage("privacy");
       setSelectedSEOPage(null);
-    } else if (pageParam === "tiz-cycling-live" || pageParam === "cycling-today-live") {
+      setSelectedArticle(null);
+    } else if (pageParam === "dmca") {
+      setCurrentPage("dmca");
+      setSelectedSEOPage(null);
+      setSelectedArticle(null);
+    } else if (pageParam === "cycling-today-live") {
       setCurrentPage("tiz-cycling-live");
       setSelectedSEOPage(null);
+      setSelectedArticle(null);
     } else if (seoPage) {
       setSelectedSEOPage(seoPage);
+      setSelectedArticle(null);
       setCurrentPage("seo-page");
     } else {
+      const articleMatch = ARTICLES.find((a) => a.slug === pageParam);
       const match = SEO_PAGES.find((p) => p.slug === pageParam);
-      if (match) {
+      if (articleMatch) {
+        setSelectedArticle(articleMatch);
+        setSelectedSEOPage(null);
+        setCurrentPage("article");
+      } else if (match) {
         setSelectedSEOPage(match);
+        setSelectedArticle(null);
         setCurrentPage("seo-page");
       } else {
         setCurrentPage("home");
         setSelectedSEOPage(null);
+        setSelectedArticle(null);
+        setShowHomePlayer(false);
       }
     }
 
@@ -239,14 +369,6 @@ export default function App() {
             <div className="bg-red-600 text-white font-display font-extrabold text-2xl px-4 py-2 rounded transform -skew-x-6 shadow-md border-r-4 border-neutral-900 select-none flex flex-col justify-center leading-none group-hover:bg-red-700 transition-all">
               <span className="text-white text-xs tracking-widest block text-left">CYCLING</span>
               <span className="text-neutral-950 text-2xl font-black italic">LIVE STREAM</span>
-            </div>
-            <div className="hidden sm:block">
-              <h1 className="font-display font-bold text-xl uppercase tracking-wide text-neutral-200 group-hover:text-white">
-                CYCLINGLIVESTREAM.COM
-              </h1>
-              <p className="text-neutral-500 text-xs font-mono">
-                Free live cycling video &amp; HD race streaming
-              </p>
             </div>
           </a>
 
@@ -275,44 +397,92 @@ export default function App() {
         {/* Navigation Bar */}
         <nav className="bg-neutral-900 border-t border-b border-neutral-800">
           <div className="max-w-5xl mx-auto px-4 flex overflow-x-auto select-none scrollbar-none">
-            {[
-              { id: null, label: "HOME", href: "/" },
-              { id: null, label: "LIVE STREAM", badge: true, href: "/" },
-              { id: "cycling-today-live-stream", label: "CYCLING TODAY", href: "/?page=cycling-today-live-stream" },
-              { id: "tiz-cycling-live", label: "TIZ CYCLING LIVE", href: "/?page=tiz-cycling-live" },
-              { id: "about", label: "ABOUT", href: "/?page=about" },
-              { id: "contact", label: "CONTACT", href: "/?page=contact" },
-            ].map((tab, idx) => {
-              const isActive = (tab.id === null && currentPage === "home") ||
-                               (tab.id === "cycling-today-live-stream" && currentPage === "seo-page" && selectedSEOPage?.slug === "cycling-today-live-stream") ||
-                               (tab.id === "tiz-cycling-live" && currentPage === "tiz-cycling-live") ||
-                               (tab.id === "about" && currentPage === "about") ||
-                               (tab.id === "contact" && currentPage === "contact");
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo(null);
+              }}
+              className={`px-4 py-3.5 text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 flex items-center gap-1.5 ${
+                currentPage === "home" && activeCategory === "all"
+                  ? "border-red-600 text-white bg-neutral-800/50"
+                  : "border-transparent text-neutral-400 hover:text-white hover:bg-neutral-800/30"
+              }`}
+            >
+              HOME
+            </a>
 
+            <a
+              href="/#video-stream-player"
+              onClick={(e) => {
+                e.preventDefault();
+                openHomeWithPlayer();
+              }}
+              className={`px-4 py-3.5 text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 flex items-center gap-1.5 ${
+                currentPage === "home" && showHomePlayer
+                  ? "border-red-600 text-white bg-neutral-800/50"
+                  : "border-transparent text-neutral-400 hover:text-white hover:bg-neutral-800/30"
+              }`}
+            >
+              <span>LIVE STREAM</span>
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+              </span>
+            </a>
+
+            {ARTICLE_CATEGORIES.map((cat) => {
+              const isActive =
+                (currentPage === "home" && activeCategory === cat.slug) ||
+                (currentPage === "article" && selectedArticle?.category === cat.slug);
               return (
                 <a
-                  key={idx}
-                  href={tab.href}
+                  key={cat.slug}
+                  href={`/?cat=${cat.slug}#articles-grid`}
                   onClick={(e) => {
                     e.preventDefault();
-                    navigateTo(tab.id);
+                    openCategoryArchive(cat.slug);
                   }}
-                  className={`px-5 py-3.5 text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 flex items-center gap-1.5 ${
+                  className={`px-4 py-3.5 text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 ${
                     isActive
                       ? "border-red-600 text-white bg-neutral-800/50"
                       : "border-transparent text-neutral-400 hover:text-white hover:bg-neutral-800/30"
                   }`}
                 >
-                  {tab.label}
-                  {tab.badge && (
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-                    </span>
-                  )}
+                  {cat.name}
                 </a>
               );
             })}
+
+            <a
+              href="/?page=about"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("about");
+              }}
+              className={`px-4 py-3.5 text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 ${
+                currentPage === "about"
+                  ? "border-red-600 text-white bg-neutral-800/50"
+                  : "border-transparent text-neutral-400 hover:text-white hover:bg-neutral-800/30"
+              }`}
+            >
+              ABOUT
+            </a>
+
+            <a
+              href="/?page=contact"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("contact");
+              }}
+              className={`px-4 py-3.5 text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 ${
+                currentPage === "contact"
+                  ? "border-red-600 text-white bg-neutral-800/50"
+                  : "border-transparent text-neutral-400 hover:text-white hover:bg-neutral-800/30"
+              }`}
+            >
+              CONTACT
+            </a>
           </div>
         </nav>
       </header>
@@ -341,6 +511,33 @@ export default function App() {
           {currentPage === "privacy" && (
             <motion.div key="privacy" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               <PrivacyPage onBack={() => navigateTo(null)} />
+            </motion.div>
+          )}
+
+          {currentPage === "dmca" && (
+            <motion.div key="dmca" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <DmcaPage
+                onBack={() => navigateTo(null)}
+                onNavigateContact={() => navigateTo("contact")}
+              />
+            </motion.div>
+          )}
+
+          {currentPage === "article" && selectedArticle && (
+            <motion.div
+              key={selectedArticle.slug}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              <SingleArticle
+                article={selectedArticle}
+                onBack={() => navigateTo(null)}
+                onSelectCategory={(cat) => openCategoryArchive(cat)}
+                onSelectArticle={(art) => openArticle(art)}
+                onNavigateContact={() => navigateTo("contact")}
+                onOpenHomePlayer={openHomeWithPlayer}
+              />
             </motion.div>
           )}
 
@@ -389,13 +586,17 @@ export default function App() {
               <div className="text-neutral-300 text-sm leading-relaxed border-l-4 border-red-600 pl-4 bg-neutral-950/40 p-4 rounded-r flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p>{selectedSEOPage.introduction}</p>
                 <button
-                  onClick={() => navigateTo(null)}
+                  onClick={() => setShowEmbeddedSeoPlayer((prev) => !prev)}
                   className="shrink-0 inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-display font-bold uppercase text-xs tracking-wider px-4 py-2.5 rounded transition-all cursor-pointer"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
-                  Watch Live Now
+                  {showEmbeddedSeoPlayer ? "Hide Live Player" : "Watch Live Here"}
                 </button>
               </div>
+
+              {showEmbeddedSeoPlayer && (
+                <LivePlayer />
+              )}
 
               {/* Editorial SEO Sections */}
               {selectedSEOPage.sections && selectedSEOPage.sections.length > 0 && (
@@ -544,8 +745,28 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Main Live Player */}
-              <LivePlayer />
+              {/* Main Live Player (hidden until user clicks Open Player) */}
+              {showHomePlayer && (
+                <LivePlayer
+                  raceTitle={selectedStream.raceTitle}
+                  streamUrl={selectedStream.streamUrl}
+                />
+              )}
+
+              {/* Today's Broadcast Schedule & Race Alerts */}
+              <RaceSchedule
+                onWatchLive={(selected) => {
+                  setSelectedStream(selected);
+                  setShowHomePlayer(true);
+                  window.setTimeout(() => {
+                    const playerEl = document.getElementById("video-stream-player");
+                    if (playerEl) {
+                      playerEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                  }, 60);
+                }}
+                onNavigateAlerts={() => navigateTo("contact")}
+              />
 
               {/* Information Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -570,47 +791,13 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Indexable Broadcast Overview & Internal Links */}
-              <section className="bg-neutral-900 border border-neutral-800 rounded-lg p-5 flex flex-col gap-3">
-                <h2 className="font-display font-bold text-base text-white uppercase tracking-tight">
-                  Watch Cycling Today Live, Eurosport &amp; Tiz Cycling 2026 Streams
-                </h2>
-                <p className="text-neutral-400 text-xs leading-relaxed">
-                  Follow live UCI WorldTour stages, Grand Tours (Tour de France, Giro d&apos;Italia, Vuelta a España), Spring Monument Classics, and Road World Championships in high definition. Alongside our main Eurosport live player, explore curated guides for free-to-air TV broadcasters and official YouTube cycling streams worldwide.
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <a
-                    href="/?page=cycling-today-live-stream"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateTo("cycling-today-live-stream");
-                    }}
-                    className="inline-flex items-center gap-1.5 bg-neutral-950 hover:border-red-600 border border-neutral-800 text-neutral-200 hover:text-white text-xs font-mono px-3 py-1.5 rounded transition-all"
-                  >
-                    Cycling Today Live Guide
-                  </a>
-                  <a
-                    href="/?page=tiz-cycling-live"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateTo("tiz-cycling-live");
-                    }}
-                    className="inline-flex items-center gap-1.5 bg-neutral-950 hover:border-red-600 border border-neutral-800 text-neutral-200 hover:text-white text-xs font-mono px-3 py-1.5 rounded transition-all"
-                  >
-                    Tiz Cycling Live 2026
-                  </a>
-                  <a
-                    href="/?page=watch-cycling-live-stream-free"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateTo("watch-cycling-live-stream-free");
-                    }}
-                    className="inline-flex items-center gap-1.5 bg-neutral-950 hover:border-red-600 border border-neutral-800 text-neutral-200 hover:text-white text-xs font-mono px-3 py-1.5 rounded transition-all"
-                  >
-                    Watch Cycling Live Free
-                  </a>
-                </div>
-              </section>
+              {/* Homepage Illustrated Articles Grid (4 Categories + Pagination) */}
+              <ArticlesGrid
+                activeCategory={activeCategory}
+                searchQuery={searchQuery}
+                onSelectCategory={(cat) => setActiveCategory(cat)}
+                onSelectArticle={(art) => openArticle(art)}
+              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -701,6 +888,16 @@ export default function App() {
                 className="hover:text-white cursor-pointer"
               >
                 Privacy Policy
+              </a>
+              <a
+                href="/?page=dmca"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo("dmca");
+                }}
+                className="hover:text-white cursor-pointer"
+              >
+                DMCA
               </a>
               <a
                 href="/sitemap.xml"

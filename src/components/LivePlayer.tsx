@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from "react";
-import {
-  Lock,
-  Unlock,
-  Play,
-  ShieldCheck,
-  Radio,
-  Clock,
-  ExternalLink
-} from "lucide-react";
+import { Lock, Unlock, Play, ShieldCheck, Clock } from "lucide-react";
+import { DEFAULT_STREAM_EMBED_URL } from "../data/streamSources";
 
 declare global {
   interface Window {
@@ -16,25 +9,52 @@ declare global {
   }
 }
 
-const STREAM_EMBED_URL = "https://freetv.studio/embed/Eurosport2.fr";
 const OGADS_LOCKER_URL = "https://apptrck.org/cl/i/rn4m3d";
 const PREVIEW_SECONDS = 15;
 const STORAGE_KEY = "cycling_live_unlocked";
+export const SELECTED_STREAM_STORAGE_KEY = "cls_selected_stream";
 
-export default function LivePlayer() {
+export interface LivePlayerProps {
+  raceTitle?: string;
+  streamUrl?: string;
+}
+
+export default function LivePlayer({
+  raceTitle = "CYCLING LIVE STREAM",
+  streamUrl = DEFAULT_STREAM_EMBED_URL
+}: LivePlayerProps) {
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     const params = new URLSearchParams(window.location.search);
     if (params.get("unlocked") === "1") {
+      localStorage.setItem(STORAGE_KEY, "true");
       sessionStorage.setItem(STORAGE_KEY, "true");
       return true;
     }
-    return sessionStorage.getItem(STORAGE_KEY) === "true";
+    return (
+      localStorage.getItem(STORAGE_KEY) === "true" ||
+      sessionStorage.getItem(STORAGE_KEY) === "true"
+    );
   });
 
   const [previewStarted, setPreviewStarted] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(PREVIEW_SECONDS);
   const [previewEnded, setPreviewEnded] = useState(false);
+
+  const activeStreamUrl = streamUrl || DEFAULT_STREAM_EMBED_URL;
+  const activeTitle = raceTitle || "CYCLING LIVE STREAM";
+
+  // Keep selected race & src persisted so OGAds redirect (?unlocked=1) resumes the exact chosen race
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        SELECTED_STREAM_STORAGE_KEY,
+        JSON.stringify({ raceTitle: activeTitle, streamUrl: activeStreamUrl })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [activeTitle, activeStreamUrl]);
 
   useEffect(() => {
     if (!previewStarted || isUnlocked || previewEnded) {
@@ -54,6 +74,15 @@ export default function LivePlayer() {
   }, [previewStarted, secondsLeft, isUnlocked, previewEnded]);
 
   const handleUnlockClick = () => {
+    try {
+      localStorage.setItem(
+        SELECTED_STREAM_STORAGE_KEY,
+        JSON.stringify({ raceTitle: activeTitle, streamUrl: activeStreamUrl })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+
     if (typeof window.og_load === "function") {
       window.og_load();
       return;
@@ -81,8 +110,8 @@ export default function LivePlayer() {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-600 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600"></span>
           </div>
-          <span className="font-display font-bold tracking-wider text-[11px] sm:text-xs text-white uppercase leading-tight">
-            LIVE VIDEO — CYCLING LIVE STREAM
+          <span className="font-display font-bold tracking-wider text-[11px] sm:text-xs text-white uppercase leading-tight truncate">
+            LIVE VIDEO — {activeTitle}
           </span>
         </div>
 
@@ -120,8 +149,9 @@ export default function LivePlayer() {
       {shouldRenderIframe ? (
         <div className="relative aspect-video w-full bg-black overflow-hidden">
           <iframe
-            src={STREAM_EMBED_URL}
-            title="Cycling Live Stream — Eurosport 2"
+            key={activeStreamUrl}
+            src={activeStreamUrl}
+            title={`Cycling Live Stream — ${activeTitle}`}
             className="absolute inset-0 w-full h-full border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
@@ -137,10 +167,10 @@ export default function LivePlayer() {
               </div>
               <div className="w-full max-w-md flex flex-col gap-1.5">
                 <h2 className="font-display font-bold text-base sm:text-xl md:text-2xl text-white uppercase tracking-tight leading-snug">
-                  Cycling Live Stream HD Ready
+                  {activeTitle} — HD Ready
                 </h2>
                 <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">
-                  Watch live road cycling coverage in high definition. Start your{" "}
+                  Watch live coverage of {activeTitle} in high definition. Start your{" "}
                   {PREVIEW_SECONDS}-second free preview now, then complete quick verification to
                   keep watching live.
                 </p>
@@ -163,11 +193,11 @@ export default function LivePlayer() {
               </div>
               <div className="w-full max-w-md flex flex-col gap-1.5">
                 <h2 className="font-display font-bold text-base sm:text-xl md:text-2xl text-white uppercase tracking-tight leading-snug">
-                  Unlock Full HD Live Stream
+                  Unlock {activeTitle} Stream
                 </h2>
                 <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">
                   Your free preview has ended. Complete a quick human verification step to
-                  continue watching uninterrupted live cycling in HD.
+                  continue watching {activeTitle} uninterrupted in HD.
                 </p>
               </div>
               <button
@@ -181,28 +211,6 @@ export default function LivePlayer() {
           )}
         </div>
       )}
-
-      {/* Server & Stream Info Bar */}
-      <div className="bg-neutral-950 px-3 sm:px-4 py-3.5 sm:p-4 border-t border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h4 className="font-display font-bold text-white text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
-            <Radio className="h-3.5 w-3.5 text-red-500 animate-pulse shrink-0" />
-            <span>Primary Broadcast Source (Live)</span>
-          </h4>
-          <p className="text-neutral-400 text-xs leading-relaxed">
-            Click here to{" "}
-            <a
-              href="https://firstcycling.blogspot.com/"
-              rel="nofollow"
-              target="_blank"
-              className="text-red-500 font-bold hover:underline inline-flex items-center gap-1 break-words"
-            >
-              <span>WATCH OTHER LIVE STREAM SOURCES</span>
-              <ExternalLink className="h-3 w-3 shrink-0" />
-            </a>
-          </p>
-        </div>
-      </div>
     </div>
   );
 }
