@@ -386,7 +386,7 @@ export default function App() {
 
       {/* Header */}
       <header className="bg-white dark:bg-neutral-950 border-b border-slate-200 dark:border-neutral-800 transition-colors">
-        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-3.5 sm:py-5 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2 sm:py-2.5 flex flex-col md:flex-row items-center justify-between gap-2.5 sm:gap-4">
 
           {/* Logo */}
           <a
@@ -397,9 +397,9 @@ export default function App() {
             }}
             className="flex items-center gap-4 group cursor-pointer"
           >
-            <div className="bg-red-600 text-white font-display font-extrabold text-xl sm:text-2xl px-3.5 sm:px-4 py-1.5 sm:py-2 rounded transform -skew-x-6 shadow-md border-r-4 border-slate-900 dark:border-neutral-900 select-none flex flex-col justify-center leading-none group-hover:bg-red-700 transition-all">
-              <span className="text-white text-[10px] sm:text-xs tracking-widest block text-left">CYCLING</span>
-              <span className="text-neutral-950 text-xl sm:text-2xl font-black italic">LIVE STREAM</span>
+            <div className="bg-red-600 text-white font-display font-extrabold text-lg sm:text-xl px-3 sm:px-3.5 py-1 sm:py-1.5 rounded transform -skew-x-6 shadow-md border-r-4 border-slate-900 dark:border-neutral-900 select-none flex flex-col justify-center leading-none group-hover:bg-red-700 transition-all">
+              <span className="text-white text-[9px] sm:text-[10px] tracking-widest block text-left">CYCLING</span>
+              <span className="text-neutral-950 text-lg sm:text-xl font-black italic">LIVE STREAM</span>
             </div>
           </a>
 
@@ -410,14 +410,14 @@ export default function App() {
               placeholder="Search broadcasts, channels..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-md py-2 pl-9 pr-8 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-all font-sans"
+              className="w-full h-9 bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-md pl-9 pr-8 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-neutral-500 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-all font-sans"
             />
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-neutral-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-neutral-500 pointer-events-none" />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
                 aria-label="Clear search"
-                className="absolute right-3 top-2.5 text-slate-400 dark:text-neutral-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-neutral-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -434,7 +434,7 @@ export default function App() {
                 e.preventDefault();
                 navigateTo(null);
               }}
-              className={`px-3 sm:px-4 py-2.5 sm:py-3.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 flex items-center gap-1.5 whitespace-nowrap ${
+              className={`px-3 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 flex items-center gap-1.5 whitespace-nowrap ${
                 currentPage === "home" && activeCategory === "all"
                   ? "border-red-600 text-red-600 dark:text-white bg-white dark:bg-neutral-800/50"
                   : "border-transparent text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-neutral-800/30"
@@ -449,7 +449,7 @@ export default function App() {
                 e.preventDefault();
                 openHomeWithPlayer();
               }}
-              className={`px-3 sm:px-4 py-2.5 sm:py-3.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 flex items-center gap-1.5 whitespace-nowrap ${
+              className={`px-3 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 flex items-center gap-1.5 whitespace-nowrap ${
                 currentPage === "home" && showHomePlayer
                   ? "border-red-600 text-red-600 dark:text-white bg-white dark:bg-neutral-800/50"
                   : "border-transparent text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-neutral-800/30"
@@ -474,7 +474,7 @@ export default function App() {
                     e.preventDefault();
                     openCategoryArchive(cat.slug);
                   }}
-                  className={`px-3 sm:px-4 py-2.5 sm:py-3.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 whitespace-nowrap ${
+                  className={`px-3 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 whitespace-nowrap ${
                     isActive
                       ? "border-red-600 text-red-600 dark:text-white bg-white dark:bg-neutral-800/50"
                       : "border-transparent text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-neutral-800/30"
@@ -491,7 +491,7 @@ export default function App() {
                 e.preventDefault();
                 navigateTo("about");
               }}
-              className={`px-3 sm:px-4 py-2.5 sm:py-3.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 whitespace-nowrap ${
+              className={`px-3 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 whitespace-nowrap ${
                 currentPage === "about"
                   ? "border-red-600 text-red-600 dark:text-white bg-white dark:bg-neutral-800/50"
                   : "border-transparent text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-neutral-800/30"
@@ -506,7 +506,7 @@ export default function App() {
                 e.preventDefault();
                 navigateTo("contact");
               }}
-              className={`px-3 sm:px-4 py-2.5 sm:py-3.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 whitespace-nowrap ${
+              className={`px-3 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider border-b-2 transition-all duration-200 shrink-0 whitespace-nowrap ${
                 currentPage === "contact"
                   ? "border-red-600 text-red-600 dark:text-white bg-white dark:bg-neutral-800/50"
                   : "border-transparent text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-neutral-800/30"
@@ -519,7 +519,7 @@ export default function App() {
       </header>
 
       {/* Main Content View */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6 relative z-10">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pt-2.5 pb-2 sm:pt-3.5 sm:pb-2 flex flex-col gap-3 sm:gap-4 relative z-10">
         <AnimatePresence mode="wait">
           {currentPage === "about" && (
             <motion.div key="about" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -752,7 +752,7 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex flex-col gap-4 sm:gap-6"
+              className="flex flex-col gap-3.5 sm:gap-5"
             >
               {/* Header Title Banner */}
               <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-lg px-3.5 py-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shadow-xs transition-colors">
@@ -834,8 +834,8 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-50 dark:bg-neutral-950 border-t border-slate-200 dark:border-neutral-800 mt-8 sm:mt-12 pt-8 pb-20 sm:pb-8 transition-colors">
-        <div className="max-w-5xl mx-auto px-3 sm:px-4 flex flex-col gap-6">
+      <footer className="bg-slate-50 dark:bg-neutral-950 border-t border-slate-200 dark:border-neutral-800 mt-1 sm:mt-2 pt-4 pb-16 sm:pb-6 transition-colors">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 flex flex-col gap-4">
           <PSEODirectory
             activeSlug={selectedSEOPage?.slug || null}
             searchQuery={searchQuery}
@@ -848,7 +848,7 @@ export default function App() {
             }}
           />
 
-          <div className="border-t border-slate-200 dark:border-neutral-900 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-neutral-500">
+          <div className="border-t border-slate-200 dark:border-neutral-900 pt-4 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-neutral-500">
             <div className="flex flex-col gap-1 text-center md:text-left">
               <span className="font-display font-bold uppercase tracking-wider text-slate-800 dark:text-neutral-400 text-xs">
                 CYCLING LIVE STREAM — CYCLINGLIVESTREAM.COM

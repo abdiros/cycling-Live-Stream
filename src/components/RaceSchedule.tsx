@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Bell, Calendar, Clock, Tv, Play, Check, RefreshCw } from "lucide-react";
+import { Bell, Calendar, Clock, Tv, Play, Check } from "lucide-react";
 import { resolveStreamSourceForRace } from "../data/streamSources";
 
 export interface SelectedRaceStream {
@@ -33,32 +33,6 @@ interface ScheduleRow {
 }
 
 const UCI_API_URL = "https://uci-competition.tech.uci.ch/api/competitions";
-
-const DISCIPLINES = [
-  { code: "ALL", label: "All Races" },
-  { code: "ROA", label: "Road" },
-  { code: "CRO", label: "Cyclo-cross" },
-  { code: "CTR", label: "Track" },
-  { code: "GRA", label: "Gravel" },
-  { code: "MTB", label: "MTB" },
-  { code: "BMX", label: "BMX" }
-] as const;
-
-const MAJOR_CLASSES = new Set([
-  "1.UWT",
-  "2.UWT",
-  "1.WWT",
-  "2.WWT",
-  "1.PRO",
-  "2.PRO",
-  "1.1",
-  "2.1",
-  "CDM",
-  "CM",
-  "C1",
-  "1",
-  "CC"
-]);
 
 const FREE_UCI_CLASSES = new Set(["CDM", "CM", "CPTG", "NCUP", "1.NCUP", "2.NCUP"]);
 
@@ -103,12 +77,8 @@ function formatDateLabel(isoDate: string): string {
 export default function RaceSchedule({ onWatchLive, onNavigateAlerts }: RaceScheduleProps) {
   const [alertSaved, setAlertSaved] = useState(false);
   const [rows, setRows] = useState<ScheduleRow[]>(FALLBACK_ROWS);
-  const [loading, setLoading] = useState(true);
-  const [discipline, setDiscipline] = useState<string>("ALL");
-  const [majorOnly, setMajorOnly] = useState<boolean>(false);
 
   const fetchUciSchedule = useCallback(async () => {
-    setLoading(true);
     try {
       const today = new Date().toISOString().slice(0, 10);
       const url = new URL(UCI_API_URL);
@@ -116,9 +86,6 @@ export default function RaceSchedule({ onWatchLive, onNavigateAlerts }: RaceSche
       url.searchParams.set("sortBy", "startDate");
       url.searchParams.set("sortOrder", "asc");
       url.searchParams.set("limit", "80");
-      if (discipline !== "ALL") {
-        url.searchParams.set("disciplineCode", discipline);
-      }
 
       const res = await fetch(url.toString(), {
         headers: { Accept: "application/json" }
@@ -142,13 +109,7 @@ export default function RaceSchedule({ onWatchLive, onNavigateAlerts }: RaceSche
         const discCode = (item.disciplineCode || "").toUpperCase();
         const classCode = (item.classCode || "").toUpperCase();
 
-        if (discipline === "ALL" && !defaultSelected.has(discCode)) {
-          continue;
-        }
-        if (discipline !== "ALL" && discCode !== discipline) {
-          continue;
-        }
-        if (majorOnly && !MAJOR_CLASSES.has(classCode)) {
+        if (!defaultSelected.has(discCode)) {
           continue;
         }
 
@@ -192,10 +153,8 @@ export default function RaceSchedule({ onWatchLive, onNavigateAlerts }: RaceSche
       setRows(merged.length > 0 ? merged : FALLBACK_ROWS);
     } catch {
       setRows(FALLBACK_ROWS);
-    } finally {
-      setLoading(false);
     }
-  }, [discipline, majorOnly]);
+  }, []);
 
   useEffect(() => {
     fetchUciSchedule();
@@ -207,7 +166,7 @@ export default function RaceSchedule({ onWatchLive, onNavigateAlerts }: RaceSche
       id="race-schedule"
     >
       {/* Card Header */}
-      <div className="bg-slate-50 dark:bg-neutral-950 px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-slate-200 dark:border-neutral-800 flex items-center justify-between gap-2.5">
+      <div className="bg-slate-50 dark:bg-neutral-950 px-3.5 sm:px-5 py-2 sm:py-2.5 border-b border-slate-200 dark:border-neutral-800 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="p-1.5 sm:p-2 rounded-md bg-red-50 dark:bg-red-600/10 border border-red-200 dark:border-red-600/30 text-red-600 dark:text-red-500 shrink-0">
             <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -233,58 +192,6 @@ export default function RaceSchedule({ onWatchLive, onNavigateAlerts }: RaceSche
         </button>
       </div>
 
-      {/* Discipline Filter Bar */}
-      <div className="bg-slate-50/70 dark:bg-neutral-950/70 px-3.5 sm:px-5 py-2 border-b border-slate-200 dark:border-neutral-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div
-          className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-nowrap sm:flex-wrap pb-0.5 sm:pb-0"
-          role="group"
-          aria-label="Filter races by UCI discipline"
-        >
-          {DISCIPLINES.map((item) => {
-            const active = discipline === item.code;
-            return (
-              <button
-                key={item.code}
-                type="button"
-                onClick={() => setDiscipline(item.code)}
-                className={`px-2.5 py-1 rounded text-[11px] font-mono font-semibold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-                  active
-                    ? "bg-red-600 border-red-600 text-white dark:bg-red-600/20 dark:border-red-600 dark:text-white"
-                    : "bg-white dark:bg-neutral-900 border-slate-200 dark:border-neutral-800 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-neutral-700"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMajorOnly((prev) => !prev)}
-            className={`px-2.5 py-1 rounded text-[10px] sm:text-[11px] font-mono font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-              majorOnly
-                ? "bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-950/70 dark:border-amber-700 dark:text-amber-300"
-                : "bg-white dark:bg-neutral-900 border-slate-200 dark:border-neutral-800 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
-          >
-            {majorOnly ? "Major: ON" : "Major Races"}
-          </button>
-
-          <button
-            type="button"
-            onClick={fetchUciSchedule}
-            disabled={loading}
-            aria-label="Refresh UCI schedule"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] sm:text-[11px] font-mono font-semibold bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-300 hover:border-red-600 hover:text-red-600 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
-          >
-            <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
-            <span>Sync UCI</span>
-          </button>
-        </div>
-      </div>
-
       {/* Optional Race Alerts Helper */}
       {alertSaved && (
         <div className="bg-slate-50 dark:bg-neutral-950/80 border-b border-slate-200 dark:border-neutral-800 px-3.5 sm:px-5 py-2.5 text-xs text-slate-600 dark:text-neutral-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -303,20 +210,12 @@ export default function RaceSchedule({ onWatchLive, onNavigateAlerts }: RaceSche
         </div>
       )}
 
-      {/* Column Labels (Desktop) */}
-      <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-2.5 bg-slate-50/80 dark:bg-neutral-950/60 border-b border-slate-200 dark:border-neutral-800/80 text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-neutral-500">
-        <div className="col-span-5">Competition &amp; Coverage</div>
-        <div className="col-span-2">Date / Time</div>
-        <div className="col-span-3">Broadcaster</div>
-        <div className="col-span-2 text-right">Stream</div>
-      </div>
-
-      {/* Broadcast Rows — Compact horizontal rows on phone for comfortable scrolling */}
+      {/* Broadcast Rows — Compact horizontal rows */}
       <div className="divide-y divide-slate-200/80 dark:divide-neutral-800/80">
         {rows.map((row) => (
           <div
             key={`${row.race}-${row.time}`}
-            className="px-3 sm:px-5 py-2 sm:py-3 hover:bg-slate-50 dark:hover:bg-neutral-950/50 transition-colors flex items-center justify-between gap-2.5 md:grid md:grid-cols-12 md:items-center md:gap-4"
+            className="px-3 sm:px-5 py-1.5 sm:py-2.5 hover:bg-slate-50 dark:hover:bg-neutral-950/50 transition-colors flex items-center justify-between gap-2.5 md:grid md:grid-cols-12 md:items-center md:gap-4"
           >
             {/* Race Name + Compact Mobile Sub-meta */}
             <div className="min-w-0 flex-1 md:col-span-5 flex flex-col gap-0.5">
