@@ -567,6 +567,7 @@ export default function App() {
                 onSelectCategory={(cat) => openCategoryArchive(cat)}
                 onSelectArticle={(art) => openArticle(art)}
                 onNavigateContact={() => navigateTo("contact")}
+                onOpenHomePlayer={openHomeWithPlayer}
               />
             </motion.div>
           )}

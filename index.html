@@ -38,6 +38,9 @@
     />
     <meta name="twitter:url" content="https://www.cyclinglivestream.com/" />
 
+    <!-- Canonical (updated synchronously below for ?page= routes) -->
+    <link rel="canonical" id="canonical-link" href="https://www.cyclinglivestream.com/" />
+
     <!-- Synchronous theme initializer (defaults to Light / White primary mode) -->
     <script>
       (function () {
@@ -69,11 +72,67 @@
         var routes = {
           "cycling-today-live-stream": {
             title: "Cycling Today Live Stream – Free TV, Eurosport & YouTube HD",
-            desc: "Watch cycling today live with our free cycling live stream guide. Find live cycling today on TV, Eurosport live streams, YouTube feeds & Tiz-Cycling alternatives."
+            desc: "Watch cycling today live stream in HD. Find live cycling today on TV, Eurosport 2 feeds, official YouTube streams, and free-to-air broadcasters."
           },
           "tiz-cycling-live": {
-            title: "Tiz Cycling Live Stream 2026 – TV, YouTube, Tour de France & World Championship",
-            desc: "Watch Tiz Cycling live stream 2026 in HD. Find Tiz Cycling live today, Tiz Cycling TV, YouTube streams, Tour de France, World Championship & Tiz Cycling down backups."
+            title: "Tiz Cycling Live 2026 – Best Free HD Alternatives & TV Streams",
+            desc: "Looking for tiz cycling live or backups when tiz cycling is down? Watch Tour de France, Giro, Classics & Eurosport live cycling in HD with verified TV links."
+          },
+          "eurosport-live-cycling-today": {
+            title: "Eurosport Live Cycling Today – HD Stream & TV Schedule 2026",
+            desc: "Stream Eurosport live cycling today on Eurosport 1, Eurosport 2 HD, Discovery+ and Max. View daily stage times and watch pro road racing live."
+          },
+          "free-cycling-live-stream-youtube": {
+            title: "Free Cycling Live Stream YouTube & Public TV Channels 2026",
+            desc: "Watch free cycling live stream YouTube broadcasts on the official UCI channel plus free-to-air national TV portals in crisp 1080p HD."
+          },
+          "tour-de-france-live-stream": {
+            title: "Tour de France 2026 Live Stream – Watch Every Stage Free HD",
+            desc: "Watch Tour de France 2026 live stream in HD. Free-to-air TV guides for France.tv, ITVX, SBS On Demand, Peacock, and live Yellow Jersey stage streams."
+          },
+          "giro-ditalia-live-stream": {
+            title: "Giro d’Italia 2026 Live Stream – Maglia Rosa & Free TV Guide",
+            desc: "Stream Giro d’Italia 2026 live in HD. Official RaiPlay, Eurosport, Max, and SBS On Demand free TV guides for all 21 Maglia Rosa mountain stages."
+          },
+          "vuelta-a-espana-live-stream": {
+            title: "Vuelta a España 2026 Live Stream – Red Jersey & Free TV",
+            desc: "Watch Vuelta a España 2026 live stream in HD. Full RTVE Play, Eurosport, Peacock, and SBS On Demand TV schedules for every Red Jersey stage."
+          },
+          "grand-tours-broadcast-calendar": {
+            title: "Grand Tours 2026 Broadcast Calendar & Free Live Stream Guide",
+            desc: "Plan all 63 stages with our Grand Tours 2026 broadcast calendar covering the Giro d’Italia, Tour de France, and Vuelta a España live TV & free streams."
+          },
+          "paris-roubaix-live-stream": {
+            title: "Paris-Roubaix 2026 Live Stream – Hell of the North Free HD TV",
+            desc: "Watch Paris-Roubaix 2026 live stream in HD. Free TV coverage on France.tv, Sporza, RTBF, SBS On Demand plus Eurosport and Peacock cobbled Monument timings."
+          },
+          "tour-of-flanders-live-stream": {
+            title: "Tour of Flanders 2026 Live Stream – Ronde van Vlaanderen Free",
+            desc: "Watch Tour of Flanders (Ronde van Vlaanderen) 2026 live stream in HD. Free Sporza and RTBF channels plus Eurosport & FloBikes Flemish berg times."
+          },
+          "milan-san-remo-live-stream": {
+            title: "Milan-San Remo 2026 Live Stream – Poggio Finale & Free TV HD",
+            desc: "Watch Milan-San Remo 2026 live stream in HD. Check Cipressa & Poggio start times plus free RaiPlay, Eurosport, and Max broadcast channels."
+          },
+          "liege-bastogne-liege-live-stream": {
+            title: "Liège-Bastogne-Liège 2026 Live Stream – Ardennes Free TV HD",
+            desc: "Watch Liège-Bastogne-Liège 2026 live stream plus Amstel Gold and Flèche Wallonne on RTBF, Sporza, France.tv, Eurosport, and Peacock in HD."
+          },
+          "uci-road-world-championships-live": {
+            title: "UCI Road World Championships 2026 Live Stream & Free TV",
+            desc: "Watch UCI Road World Championships 2026 live stream in HD. Free UCI YouTube, BBC iPlayer, Sporza, France.tv, and SBS schedules for Rainbow Jersey races."
+          },
+          "strade-bianche-live-stream": {
+            title: "Strade Bianche 2026 Live Stream – White Gravel Sectors HD",
+            desc: "Watch Strade Bianche 2026 live stream in HD. Free RaiPlay & SBS coverage plus Eurosport, Max, and FloBikes schedules for Tuscany’s white gravel classic."
+          },
+          "criterium-du-dauphine-live-stream": {
+            title: "Critérium du Dauphiné 2026 Live Stream – Free TV & HD Guide",
+            desc: "Watch Critérium du Dauphiné 2026 live stream in HD. Check France.tv, Sporza, Eurosport, and Peacock schedules for the #1 Tour de France warm-up race."
+          },
+          "uci-track-gravel-world-cup-live": {
+            title: "UCI Track, Gravel & Cyclo-cross World Cup Live Stream 2026",
+            desc: "Watch UCI Cyclo-cross, Track & Gravel World Cup live streams free in HD via UCI YouTube, Sporza, Eurosport, and FloBikes."
           },
           "watch-cycling-live-stream-free": {
             title: "Watch Cycling Live Stream Free - Pro Road Races in HD | cyclinglivestream.com",
@@ -102,6 +161,10 @@
           "privacy": {
             title: "Privacy Policy - Cycling Live Stream | cyclinglivestream.com",
             desc: "Privacy policy and GDPR personal data protection disclosures for Cycling Live Stream (cyclinglivestream.com)."
+          },
+          "dmca": {
+            title: "DMCA & Copyright Policy - Cycling Live Stream | cyclinglivestream.com",
+            desc: "Submit copyright or DMCA takedown requests and external stream review notices for Cycling Live Stream."
           }
         };
 
@@ -145,12 +208,7 @@
         "name": "Cycling Live Stream",
         "alternateName": "cyclinglivestream.com",
         "url": "https://www.cyclinglivestream.com/",
-        "description": "Watch free live cycling streams, Eurosport race coverage, Grand Tours, and UCI WorldTour broadcasts in HD on cyclinglivestream.com.",
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": "https://www.cyclinglivestream.com/?q={search_term_string}",
-          "query-input": "required name=search_term_string"
-        }
+        "description": "Watch free live cycling streams, Eurosport race coverage, Grand Tours, and UCI WorldTour broadcasts in HD on cyclinglivestream.com."
       }
     </script>
     <script type="application/ld+json">
